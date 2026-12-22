@@ -1,0 +1,43 @@
+name: Instalador
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:app
+
+      - name: Comprobar que la etiqueta coincide con la versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      # El repositorio se detecta solo, así que vale cualquier nombre.
+      # Con una etiqueta v1.0.0 se publica en Releases; si no, solo se compila.
+      - name: Crear el instalador
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --x64 --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }} -c.publish.provider=github -c.publish.releaseType=release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dialy-Setup
+          path: dist/Dialy-Setup-*.exe
+          if-no-files-found: error

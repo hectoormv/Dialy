@@ -1,0 +1,111 @@
+// Abre Dialy de verdad y la usa como una persona. DIALY_FOTOS=carpeta guarda capturas.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { _electron } = require('playwright-core');
+const { iso, sumaDias } = require('../src/comun/agenda');
+
+const raiz = path.join(__dirname, '..');
+const abrir = async (datos) => {
+  const app = await _electron.launch({ colorScheme: null, executablePath: require('electron'), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), raiz], env: { ...process.env, DIALY_DATOS: datos } });
+  proceso = app.process();
+  const p = await app.firstWindow();
+  p.on('pageerror', (e) => { throw e; });
+  p.on('console', (m) => { if (m.type() === 'error') throw new Error(m.text()); });
+  await p.waitForSelector('#vista.mes');
+  const foto = async (n) => { if (process.env.DIALY_FOTOS) { await p.waitForTimeout(900); await p.screenshot({ path: path.join(process.env.DIALY_FOTOS, n + '.png') }); } };
+  return { app, p, foto };
+};
+let proceso; // Para no dejar la app abierta si algo falla.
+test.after(() => { if (proceso?.exitCode === null) proceso.kill(); });
+const cerrar = async (app) => { const fin = app.waitForEvent('close'); await app.evaluate(({ app: a }) => a.quit()).catch(() => {}); await fin; };
+
+test('usar Dialy de principio a fin', { timeout: 120000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dialy-app-'));
+  fs.writeFileSync(path.join(dir, 'instalador.ini'), '[opciones]\r\ninicio=1\r\nautoUpd=0\r\n');
+  const leer = () => JSON.parse(fs.readFileSync(path.join(dir, 'agenda.json'), 'utf8'));
+  let { app, p, foto } = await abrir(dir);
+
+  assert.deepEqual([leer().ajustes.inicio, leer().ajustes.autoUpd], [true, false]);
+  assert.equal(fs.existsSync(path.join(dir, 'instalador.ini')), false);
+  await p.getByText('No tienes nada apuntado para hoy.').waitFor();
+  await foto('1-vacia');
+
+  const crear = async (titulo, o = {}) => {
+    await p.getByRole('button', { name: 'Añadir', exact: true }).click();
+    await p.getByLabel('Título').fill(titulo);
+    if (o.tipo) await p.getByRole('button', { name: o.tipo, exact: true }).click();
+    if (o.emoji) await p.getByRole('button', { name: o.emoji, exact: true }).click();
+    if (o.color) await p.getByRole('button', { name: o.color, exact: true }).click();
+    await p.getByLabel('Empieza').selectOption(o.hora ?? '');
+    if (o.dura) await p.getByLabel('Dura').selectOption(o.dura);
+    if (o.repite) await p.getByLabel('Se repite').selectOption(o.repite);
+    if (o.titulo) await foto('2-anadir');
+    await p.getByRole('button', { name: 'Guardar' }).click();
+    await p.locator('dialog').waitFor({ state: 'detached' });
+  };
+  await crear('Clase', { tipo: 'Evento', hora: '540', dura: '150', repite: 'semana', titulo: true });
+  await crear('Llamar al dentista', { emoji: '📞', color: 'Amarillo', hora: '720', dura: '30' });
+  await crear('Terminar el trabajo', { emoji: '💻', color: 'Morado', hora: '960', dura: '90' });
+  await crear('Gimnasio', { emoji: '⚽', color: 'Naranja', hora: '990', dura: '90' });
+  await crear('Recado', { emoji: '🛒', color: 'Verde', hora: '1140', dura: '15' });
+  await crear('<b>Regar</b>', { emoji: '🧹', color: 'Rosa', repite: 'dia' });
+  assert.equal(await p.locator('.bloque').count(), 6);
+  assert.equal(await p.locator('.titulo h2').textContent(), '<b>Regar</b>');
+
+  await p.locator('.bloque .ver', { hasText: 'Terminar el trabajo' }).click();
+  await p.getByLabel('Notas').fill('Entregar en PDF.');
+  for (const x of ['Introducción', 'Capturas']) { await p.getByLabel('Nuevo punto de la lista').fill(x); await p.keyboard.press('Enter'); }
+  await p.locator('.punto .linea', { hasText: 'Capturas' }).click();
+  await p.getByRole('button', { name: 'Marcar como hecho: Clase' }).click();
+  await p.getByRole('button', { name: 'Bueno' }).click();
+  await foto('3-dia');
+
+  // Mañana: solo se repite la diaria, sin marcar. Se quita de ese día nada más.
+  await p.getByRole('button', { name: 'Siguiente' }).click();
+  assert.equal(await p.locator('.bloque').count(), 1);
+  await p.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await foto('4-borrar');
+  await p.getByRole('button', { name: 'Solo este día' }).click();
+  await p.getByText('No hay nada apuntado este día.').waitFor();
+
+  await p.getByRole('button', { name: 'Hoy', exact: true }).click();
+  await p.locator('.bloque .ver', { hasText: 'Llamar' }).click();
+  await p.getByRole('button', { name: 'Editar' }).click();
+  await p.getByLabel('Título').fill('Llamar al médico');
+  await p.getByRole('button', { name: 'Guardar' }).click();
+  await p.getByRole('button', { name: 'Mes', exact: true }).click();
+  await p.getByText('1 de 6 hechas').waitFor();
+  await foto('5-mes');
+
+  await p.getByRole('button', { name: 'Ajustes' }).click();
+  await p.getByRole('button', { name: 'Oscuro' }).click();
+  await p.getByRole('switch', { name: 'Iniciar con Windows' }).click();
+  await foto('6-ajustes');
+  assert.equal(await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true);
+  await p.keyboard.press('Escape');
+
+  // Al cerrar la ventana sigue en marcha para poder avisar.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), false);
+  await cerrar(app);
+
+  const hoy = iso(new Date()), d = leer();
+  assert.equal(d.mood[hoy], 0);
+  assert.deepEqual([d.ajustes.tema, d.ajustes.inicio], ['oscuro', false]);
+  const trabajo = d.tareas.find((x) => x.title === 'Terminar el trabajo');
+  assert.equal(trabajo.notes, 'Entregar en PDF.');
+  assert.equal(trabajo.list.length, 2);
+  assert.equal(trabajo.listDone[hoy][trabajo.list[1].id], true);
+  assert.equal(d.tareas.find((x) => x.repeat === 'dia').skip[sumaDias(hoy, 1)], true);
+
+  // Todo sigue ahí al volver a abrir.
+  ({ app, p, foto } = await abrir(dir));
+  await p.getByText('Llamar al médico').first().waitFor();
+  await foto('7-mes-oscuro');
+  await p.getByRole('button', { name: 'Día', exact: true }).click();
+  await foto('8-dia-oscuro');
+  await cerrar(app);
+});
