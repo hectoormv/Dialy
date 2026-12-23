@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const A = require('../src/comun/agenda');
 const almacen = require('../src/almacen');
+const Festivos = require('../src/festivos');
 
 const t = (o) => A.limpiaTarea({ id: 'x', date: '2026-12-21', start: 540, dur: 60, title: 'Clase', ...o });
 
@@ -40,7 +41,8 @@ test('avisos: 10 minutos antes, no si está hecha ni si ya empezó', () => {
 
 test('datos raros no rompen nada', () => {
   assert.deepEqual(A.limpia('hola').tareas, []);
-  assert.deepEqual(A.limpia(null).ajustes, { tema: 'claro', inicio: false, autoUpd: true, avisos: true });
+  assert.deepEqual(A.limpia(null).ajustes, { tema: 'claro', inicio: false, autoUpd: true, avisos: true, festivos: true, pais: '', festivosQuitados: [] });
+  assert.deepEqual(A.limpia({ ajustes: { pais: 'x', festivosQuitados: ['Navidad', 3] } }).ajustes.festivosQuitados, ['Navidad']);
   assert.equal(t({ date: '2026-02-31' }), null);
   assert.equal(t({ start: 1380, dur: 600 }).dur, 60);
   assert.deepEqual(A.limpia({ mood: { '2026-12-21': 2, x: 1, '2026-12-22': 9 } }).mood, { '2026-12-21': 2 });
@@ -56,4 +58,19 @@ test('guardar, leer y recuperar la copia si el archivo se daña', () => {
   fs.writeFileSync(path.join(dir, 'agenda.json'), '{roto');
   assert.equal(al.leer().datos.tareas[0].title, 'Uno');
   assert.equal(fs.readdirSync(dir).filter((f) => f.includes('danado')).length, 1);
+});
+
+test('festivos de España: los nacionales, más Nochebuena y Nochevieja', () => {
+  const f = Festivos.delAnio(2027, 'ES'), de = (oficial) => Object.keys(f).filter((d) => f[d][0].oficial === oficial).sort();
+  // Los nacionales del BOE para 2027, más el 15 de agosto, que ese año cae en domingo.
+  assert.deepEqual(de(true), ['01-01', '01-06', '03-26', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25'].map((d) => '2027-' + d));
+  assert.deepEqual(de(false).map((d) => f[d][0].nombre), ['Nochebuena', 'Nochevieja']);
+  assert.equal(f['2027-12-25'][0].nombre, 'Navidad');
+});
+
+test('festivos de otros países', () => {
+  assert.equal(Festivos.delAnio(2027, 'MX')['2027-09-16'][0].nombre, 'Día de la Independencia');
+  assert.equal(Festivos.delAnio(2027, 'SA')['2027-12-24'], undefined);
+  assert.deepEqual(Festivos.delAnio(2027, 'XX'), {});
+  assert.ok(Festivos.paises().some((p) => p.codigo === 'ES' && p.nombre === 'España'));
 });

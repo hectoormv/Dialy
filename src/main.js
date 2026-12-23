@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Agenda = require('./comun/agenda');
 const crearAlmacen = require('./almacen');
+const Festivos = require('./festivos');
 
 const MINUTOS_AVISO = 10;
 const ICONO = path.join(__dirname, 'app', 'icono.png');
@@ -145,7 +146,11 @@ function buscarActualizacion() {
 // --- Lo que pide la ventana ---
 const propia = (e) => ventana && e.sender === ventana.webContents;
 
-ipcMain.handle('cargar', (e) => propia(e) ? { datos, version: app.getVersion(), upd: estadoUpd } : null);
+// El país sale de la región puesta en Windows; no se consulta la ubicación.
+const paisDelEquipo = () => process.env.DIALY_PAIS || app.getLocaleCountryCode() || 'ES';
+
+ipcMain.handle('cargar', (e) => propia(e) ? { datos, version: app.getVersion(), upd: estadoUpd, paises: Festivos.paises(), pais: paisDelEquipo() } : null);
+ipcMain.handle('festivos', (e, anio, pais) => propia(e) && Number.isInteger(anio) ? Festivos.delAnio(anio, String(pais || paisDelEquipo())) : {});
 ipcMain.handle('guardar', (e, nuevos) => {
   if (!propia(e)) return false;
   const antes = datos.ajustes;

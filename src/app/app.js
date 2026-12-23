@@ -52,6 +52,15 @@
   addEventListener('pagehide', () => { if (espera) guardar(); });
   addEventListener('blur', () => { if (espera) guardar(); });
 
+  // --- Festivos: los calcula main.js y aquí se guardan por año ---
+  let festivos = {};
+  async function cargarFestivos(...anios) {
+    const destino = festivos, faltan = anios.filter((a) => !destino[a]);
+    await Promise.all(faltan.map(async (a) => { destino[a] = await dialy.festivos(a, datos.ajustes.pais).catch(() => ({})); }));
+    return faltan.length > 0 && destino === festivos;
+  }
+  const festivosDe = (f) => (datos.ajustes.festivos && festivos[+f.slice(0, 4)]?.[f] || []).filter((x) => !datos.ajustes.festivosQuitados.includes(x.nombre));
+
   // --- Cambios ---
   const hecha = (t, f) => !!t.done[f];
   function pon(mapa, clave, si) { if (si) mapa[clave] = true; else delete mapa[clave]; }
@@ -108,12 +117,13 @@
     const hueco = (new Date(s.a, s.m, 1).getDay() + 6) % 7;
     const total = Math.ceil((hueco + new Date(s.a, s.m + 1, 0).getDate()) / 7) * 7;
     const celdas = Array.from({ length: total }, (_, i) => {
-      const d = new Date(s.a, s.m, 1 - hueco + i), f = iso(d), l = delDia(datos.tareas, f);
-      return h('button', { type: 'button', class: 'celda' + (d.getMonth() === s.m ? '' : ' fuera') + (f === hoy ? ' hoy' : ''), css: { '--d': i * 12 + 'ms' }, 'data-k': f,
-        'aria-label': 'Abrir ' + d.getDate() + ' de ' + MES[d.getMonth()] + (l.length ? ', ' + l.length + (l.length === 1 ? ' tarea' : ' tareas') : ''), onclick: () => abrirDia(f) },
+      const d = new Date(s.a, s.m, 1 - hueco + i), f = iso(d), l = delDia(datos.tareas, f), fs = festivosDe(f), caben = Math.max(0, 2 - fs.length);
+      return h('button', { type: 'button', class: 'celda' + (d.getMonth() === s.m ? '' : ' fuera') + (f === hoy ? ' hoy' : '') + (fs.some((x) => x.oficial) ? ' festivo' : ''), css: { '--d': i * 12 + 'ms' }, 'data-k': f,
+        'aria-label': 'Abrir ' + d.getDate() + ' de ' + MES[d.getMonth()] + fs.map((x) => ', ' + x.nombre).join('') + (l.length ? ', ' + l.length + (l.length === 1 ? ' tarea' : ' tareas') : ''), onclick: () => abrirDia(f) },
       h('span', { class: 'cab' }, h('span', { class: 'num' }, String(d.getDate())), h('span', { class: 'cara' }, datos.mood[f] != null ? MOODS[datos.mood[f]][0] : '')),
-      l.slice(0, 2).map((t) => h('span', { class: 'chip c-' + t.color + (hecha(t, f) ? ' hecha' : '') }, t.emoji + ' ' + t.title)),
-      l.length > 2 && h('span', { class: 'mas' }, l.length - 2 + ' más'));
+      fs.map((x) => h('span', { class: 'chip fiesta', title: x.nombre }, x.emoji + ' ' + x.nombre)),
+      l.slice(0, caben).map((t) => h('span', { class: 'chip c-' + t.color + (hecha(t, f) ? ' hecha' : '') }, t.emoji + ' ' + t.title)),
+      l.length > caben && h('span', { class: 'mas' }, l.length - caben + ' más'));
     });
     const l = delDia(datos.tareas, hoy), n = l.filter((t) => hecha(t, hoy)).length, pct = l.length ? n / l.length * 100 : 0;
     const relleno = h('div', { css: { width: pctAntes + '%' } });
@@ -125,6 +135,7 @@
         h('div', { class: 'rejilla' }, celdas)),
       h('aside', { class: 'lateral panel' },
         h('div', { class: 'fila' }, h('h2', {}, 'Lo de hoy'), l.length > 0 && h('b', { class: 'mut' }, n + ' de ' + l.length + ' hechas')),
+        festivosDe(hoy).map((x) => h('div', { class: 'chip fiesta grande' }, x.emoji + ' ' + x.nombre)),
         h('div', { class: 'progreso' }, relleno),
         l.length ? h('div', {}, l.map((t) => h('button', { type: 'button', class: 'linea', 'aria-pressed': String(hecha(t, hoy)), 'data-k': 'h' + t.id, onclick: () => marcar(t, hoy) },
           caja(hecha(t, hoy)), h('span', {}, h('b', { class: hecha(t, hoy) ? 'hecha' : '' }, t.emoji + ' ' + t.title), h('small', {}, cuando(t))))))
@@ -145,10 +156,13 @@
       h('button', { type: 'button', class: 'ver', 'data-k': 'b' + t.id, title: t.title, onclick: () => { s.sel = t.id; pintar(); } },
         h('b', { class: hecha(t, f) ? 'hecha' : '' }, t.emoji + ' ' + t.title), c && h('span', {}, cuando(t))));
     };
-    const sinHora = l.filter((t) => t.start == null), conHora = l.filter((t) => t.start != null);
+    const fs = festivosDe(f), sinHora = l.filter((t) => t.start == null), conHora = l.filter((t) => t.start != null);
     return [
       h('section', { class: 'horas panel', 'aria-label': 'Horas del día' },
-        sinHora.length > 0 && h('div', { class: 'sinhora' }, sinHora.map(bloque)),
+        fs.length + sinHora.length > 0 && h('div', { class: 'sinhora' },
+          fs.map((x) => h('div', { class: 'chip fiesta grande' }, x.emoji + ' ' + x.nombre,
+            h('button', { type: 'button', class: 'quitar', 'aria-label': 'Quitar ' + x.nombre, onclick: () => abrirQuitarFestivo(x.nombre) }, '×'))),
+          sinHora.map(bloque)),
         h('div', { class: 'rueda' }, h('div', { class: 'tabla' },
           Array.from({ length: 25 }, (_, i) => h('div', { class: 'hora', css: { top: i * 60 * PX + 'px' } }, h('span', {}, hora(i * 60)), h('i'))),
           h('div', { class: 'bloques' }, conHora.map(bloque)),
@@ -198,6 +212,9 @@
       void v.offsetWidth;
     }
     if (foco) document.querySelector('[data-k="' + CSS.escape(foco) + '"]')?.focus({ preventScroll: true });
+    // Se adelantan los años de al lado, para que al pasar de mes ya estén.
+    const anio = s.vista === 'dia' ? +s.dia.slice(0, 4) : s.a;
+    cargarFestivos(anio, anio - 1, anio + 1).then((nuevos) => { if (nuevos) pintar(); });
   }
 
   // --- Ventanas ---
@@ -268,6 +285,13 @@
         boton(t.repeat === 'no' ? 'Borrar' : 'Todos los días', todas, 'mal'))));
   }
 
+  function abrirQuitarFestivo(nombre) {
+    const d = ventana('Quitar festivo', h('div', { class: 'cuerpo' }, h('h2', {}, '¿Quitar «' + nombre + '»?'),
+      h('p', { class: 'mut' }, 'Dejará de salir todos los años. Puedes volver a ponerlo en Ajustes.'),
+      h('div', { class: 'acciones' }, boton('Cancelar', () => d.close(), '', { autofocus: true }),
+        boton('Quitar', () => { datos.ajustes.festivosQuitados.push(nombre); guardar(); d.close(); pintar(); }, 'mal'))));
+  }
+
   function textoVersion() {
     const v = 'Dialy ' + inicial.version.replace(/\.0$/, '');
     return v + ({ buscando: ' · Buscando versiones nuevas…', 'al-dia': ' · Estás en la última versión', bajando: ' · Descargando la ' + upd.version, lista: ' · La ' + upd.version + ' está lista', error: ' · No se ha podido buscar si hay versión nueva' }[upd.fase] || '');
@@ -281,12 +305,19 @@
       aj.tema = k; guardar();
       for (const o of temas.children) o.setAttribute('aria-pressed', String(o === e.currentTarget));
     }, {}, x)));
+    const nombrePais = inicial.paises.find((p) => p.codigo === inicial.pais)?.nombre || inicial.pais;
+    const pais = h('select', { onchange: (e) => { aj.pais = e.target.value; festivos = {}; guardar(); pintar(); } },
+      h('option', { value: '' }, 'El de Windows (' + nombrePais + ')'), inicial.paises.map((p) => h('option', { value: p.codigo }, p.nombre)));
+    pais.value = aj.pais;
+    const quitados = aj.festivosQuitados.length > 0 && boton('Volver a poner los que quitaste (' + aj.festivosQuitados.length + ')', () => { aj.festivosQuitados = []; guardar(); pintar(); quitados.remove(); }, 'suave');
     const d = ventana('Ajustes', h('div', { class: 'cuerpo' }, h('h2', {}, 'Ajustes'), h('div', { class: 'campo' }, 'Tema', temas),
       h('div', {}, [['inicio', 'Iniciar con Windows', 'Dialy se abre sola, junto al reloj, al encender el ordenador.'],
         ['autoUpd', 'Actualizar automáticamente', 'Instala las versiones nuevas sin tener que hacer nada.'],
-        ['avisos', 'Avisos antes de cada tarea', 'Notificación de Windows 10 minutos antes. Al cerrar la ventana, Dialy sigue junto al reloj.']].map(([k, nombre, pista]) =>
+        ['avisos', 'Avisos antes de cada tarea', 'Notificación de Windows 10 minutos antes. Al cerrar la ventana, Dialy sigue junto al reloj.'],
+        ['festivos', 'Festivos en el calendario', 'Navidad, Nochebuena, Año Nuevo y los demás festivos de tu país.']].map(([k, nombre, pista]) =>
         h('div', { class: 'ajuste' }, h('div', {}, h('b', {}, nombre), h('small', {}, pista)),
-          h('button', { type: 'button', class: 'inter', role: 'switch', 'aria-checked': String(aj[k]), 'aria-label': nombre, onclick: (e) => { aj[k] = !aj[k]; e.currentTarget.setAttribute('aria-checked', String(aj[k])); guardar(); } }, h('span'))))),
+          h('button', { type: 'button', class: 'inter', role: 'switch', 'aria-checked': String(aj[k]), 'aria-label': nombre, onclick: (e) => { aj[k] = !aj[k]; e.currentTarget.setAttribute('aria-checked', String(aj[k])); guardar(); if (k === 'festivos') pintar(); } }, h('span'))))),
+      h('label', { class: 'campo' }, 'País de los festivos', pais), quitados,
       h('div', { class: 'acciones' }, h('div', { class: 'acciones version', id: 'pie-ajustes' }, pieAjustes()), boton('Listo', () => d.close(), 'fuerte', { autofocus: true }))));
   }
 
@@ -304,5 +335,6 @@
     } else $('.ahora')?.style.setProperty('top', ahoraPx());
   }, 20000);
 
+  await cargarFestivos(s.a, s.a - 1, s.a + 1);
   pintar(true);
 })();
