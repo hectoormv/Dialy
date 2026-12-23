@@ -40,17 +40,17 @@ test('usar Dialy de principio a fin', { timeout: 120000 }, async () => {
     if (o.emoji) await p.getByRole('button', { name: o.emoji, exact: true }).click();
     if (o.color) await p.getByRole('button', { name: o.color, exact: true }).click();
     if (o.hora) { await p.getByLabel('Hora', { exact: true }).click(); await p.keyboard.type(o.hora); } else await p.getByRole('button', { name: 'Sin hora' }).click();
-    if (o.dura) await p.getByLabel('Dura').selectOption(o.dura);
+    if (o.dura) { await p.getByLabel('Horas que dura', { exact: true }).click(); await p.keyboard.type(o.dura); }
     if (o.repite) await p.getByLabel('Se repite').selectOption(o.repite);
     if (o.titulo) await foto('2-anadir');
     await p.getByRole('button', { name: 'Guardar' }).click();
     await p.locator('dialog').waitFor({ state: 'detached' });
   };
-  await crear('Clase', { tipo: 'Evento', hora: '9:00', dura: '150', repite: 'semana', titulo: true });
-  await crear('Llamar al dentista', { emoji: '📞', color: 'Amarillo', hora: '1200', dura: '30' });
-  await crear('Terminar el trabajo', { emoji: '💻', color: 'Morado', hora: '16:00', dura: '90' });
-  await crear('Gimnasio', { emoji: '⚽', color: 'Naranja', hora: '1630', dura: '90' });
-  await crear('Recado', { emoji: '🛒', color: 'Verde', hora: '19:00', dura: '15' });
+  await crear('Clase', { tipo: 'Evento', hora: '9:00', dura: '2:30', repite: 'semana', titulo: true });
+  await crear('Llamar al dentista', { emoji: '📞', color: 'Amarillo', hora: '1200', dura: '0:30' });
+  await crear('Terminar el trabajo', { emoji: '💻', color: 'Morado', hora: '16:00', dura: '0:90' });
+  await crear('Gimnasio', { emoji: '⚽', color: 'Naranja', hora: '1630', dura: '1:30' });
+  await crear('Recado', { emoji: '🛒', color: 'Verde', hora: '19:00', dura: '0:15' });
   await crear('<b>Regar</b>', { emoji: '🧹', color: 'Rosa', repite: 'dia' });
   assert.equal(await p.locator('.bloque').count(), 6);
   assert.equal(await p.locator('.titulo h2').textContent(), '<b>Regar</b>');
@@ -119,23 +119,33 @@ test('la hora se escribe exacta o se mueve con flechas', { timeout: 120000 }, as
   await p.getByLabel('Título').fill('Tren');
   await es('18:00');
 
+  const DH = p.getByLabel('Horas que dura', { exact: true }), DM = p.getByLabel('Minutos que dura', { exact: true });
+  const dura = async (x) => assert.equal(await DH.inputValue() + ' h ' + await DM.inputValue(), x);
+  await dura('1 h 0');
+  await DH.click(); await p.keyboard.type('0:00'); await p.keyboard.press('Enter'); // Sin duración no se guarda.
+  assert.equal(await p.locator('dialog').count(), 1);
+  await DM.click(); await p.keyboard.type('90'); await H.click(); await dura('1 h 30');
+  await p.getByRole('button', { name: 'Bajar horas que dura' }).click(); await dura('0 h 30');
+  await p.getByRole('button', { name: 'Bajar horas que dura' }).click(); await dura('0 h 1');
+  await DH.click(); await p.keyboard.type('1:47'); await H.click(); await dura('1 h 47');
+
   await H.click(); await p.keyboard.type('9:07'); await es('09:07');
   await H.click(); await p.keyboard.type('1843'); await es('18:43');
-  await p.getByRole('button', { name: 'Subir minutos' }).click(); await es('18:44');
-  await p.getByRole('button', { name: 'Bajar hora' }).click(); await es('17:44');
+  await p.getByRole('button', { name: 'Subir minutos', exact: true }).click(); await es('18:44');
+  await p.getByRole('button', { name: 'Bajar hora', exact: true }).click(); await es('17:44');
   await H.click(); await p.keyboard.type('2359'); await p.keyboard.press('ArrowUp'); await es('00:00');
   await p.keyboard.press('ArrowDown'); await es('23:59');
   await M.click(); await p.keyboard.type('99'); await es('23:59');
 
   // Dejar la flecha pulsada sigue avanzando, y al soltarla para.
-  await p.getByRole('button', { name: 'Bajar minutos' }).hover();
+  await p.getByRole('button', { name: 'Bajar minutos', exact: true }).hover();
   await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up();
   const min = await M.inputValue();
   assert.ok(+min < 57, min);
   await p.waitForTimeout(300); await es('23:' + min);
 
   await p.getByRole('button', { name: 'Sin hora' }).click(); await es('--:--');
-  assert.equal(await p.getByLabel('Dura').isDisabled(), true);
+  assert.equal(await DH.isDisabled(), true);
   await foto('13-sin-hora');
   await p.getByRole('button', { name: 'Sin hora' }).click();
   await p.keyboard.type('2352');
@@ -143,10 +153,13 @@ test('la hora se escribe exacta o se mueve con flechas', { timeout: 120000 }, as
   await p.keyboard.press('Enter');
   await p.locator('dialog').waitFor({ state: 'detached' });
   await foto('15-dia-hora');
-  await p.getByRole('button', { name: 'Editar' }).click(); await es('23:52');
+  await p.getByRole('button', { name: 'Editar' }).click(); await es('23:52'); await dura('0 h 8');
+  await H.click(); await p.keyboard.type('1010'); await DH.click(); await p.keyboard.type('0:07');
+  await p.getByRole('button', { name: 'Guardar' }).click();
+  await p.getByText('10:10 a 10:17 (7 min)').first().waitFor();
   await cerrar(app);
   const [t] = JSON.parse(fs.readFileSync(path.join(dir, 'agenda.json'), 'utf8')).tareas;
-  assert.deepEqual([t.start, t.dur], [23 * 60 + 52, 8]);
+  assert.deepEqual([t.start, t.dur], [610, 7]);
 });
 
 test('los festivos salen puestos y se pueden quitar', { timeout: 120000 }, async () => {
