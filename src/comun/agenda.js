@@ -74,9 +74,9 @@
 
   function limpiaTarea(t) {
     if (!esObjeto(t) || !esFecha(t.date) || !texto(t.id)) return null;
-    const start = t.start == null ? null : entero(t.start, 0, DIA - 15, null);
+    const start = t.start == null ? null : entero(t.start, 0, DIA - 1, null);
     return {
-      id: t.id, date: t.date, start, dur: entero(t.dur, 15, DIA - (start ?? 0), 60),
+      id: t.id, date: t.date, start, dur: entero(t.dur, 1, DIA - (start ?? 0), 60),
       title: texto(t.title).trim() || 'Sin título', emoji: texto(t.emoji) || '⭐',
       color: COLORES.includes(t.color) ? t.color : 'Azul', kind: t.kind === 'Evento' ? 'Evento' : 'Tarea',
       notes: texto(t.notes), repeat: ['dia', 'semana'].includes(t.repeat) ? t.repeat : 'no',
