@@ -16,6 +16,7 @@ if (process.env.DIALY_DATOS) app.setPath('userData', process.env.DIALY_DATOS);
 let ventana, bandeja, almacen, datos, saliendo = false;
 let actualizador = null;
 let estadoUpd = { fase: 'nada' };
+let ultimaBusqueda = 0;
 const avisados = new Set();
 const avisosVivos = new Set(); // Si no se guarda la referencia, el clic en el aviso se pierde.
 
@@ -138,9 +139,13 @@ function prepararActualizaciones() {
   actualizador.on('error', () => pon({ fase: 'error' }));
   buscarActualizacion();
   setInterval(buscarActualizacion, 6 * 3600 * 1000);
+  // Dialy puede llevar días junto al reloj: al volver a abrirla se mira otra vez, como mucho cada hora.
+  ventana.on('show', () => { if (Date.now() - ultimaBusqueda > 3600 * 1000) buscarActualizacion(); });
 }
 function buscarActualizacion() {
-  if (actualizador && datos.ajustes.autoUpd && estadoUpd.fase !== 'lista') actualizador.checkForUpdates().catch(() => {});
+  if (!actualizador || !datos.ajustes.autoUpd || ['bajando', 'lista'].includes(estadoUpd.fase)) return;
+  ultimaBusqueda = Date.now();
+  actualizador.checkForUpdates().catch(() => {});
 }
 
 // --- Lo que pide la ventana ---

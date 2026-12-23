@@ -192,3 +192,33 @@ test('los festivos salen puestos y se pueden quitar', { timeout: 120000 }, async
   await cerrar(app);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'agenda.json'), 'utf8')).ajustes.festivos, false);
 });
+
+test('el botón de actualizar solo sale cuando hay una versión lista', { timeout: 120000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dialy-upd-'));
+  const { app, p, foto } = await abrir(dir);
+  const avisa = (estado) => app.evaluate(({ BrowserWindow }, e) => BrowserWindow.getAllWindows()[0].webContents.send('actualizacion', e), estado);
+  const actualizar = p.getByRole('button', { name: 'Actualizar', exact: true });
+  await app.evaluate(({ ipcMain }) => { globalThis.pedidas = 0; ipcMain.on('instalar-actualizacion', () => { globalThis.pedidas++; }); });
+
+  assert.equal(await actualizar.count(), 0);
+  await avisa({ fase: 'bajando', version: '9.9.9' });
+  await p.waitForTimeout(200);
+  assert.equal(await actualizar.count(), 0);
+  await avisa({ fase: 'lista', version: '9.9.9' });
+  await actualizar.waitFor();
+  await foto('13-actualizar');
+
+  // Sigue ahí al cambiar de pantalla, y al pulsarlo se guarda lo que se estaba escribiendo.
+  await p.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await p.getByLabel('Título').fill('Clase');
+  await p.getByRole('button', { name: 'Guardar' }).click();
+  await p.locator('dialog').waitFor({ state: 'detached' });
+  await p.getByLabel('Notas').fill('Última nota');
+  await actualizar.click();
+  await p.waitForTimeout(200);
+  assert.equal(await app.evaluate(() => globalThis.pedidas), 1);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'agenda.json'), 'utf8')).tareas[0].notes, 'Última nota');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(760, 560));
+  await foto('14-actualizar-estrecha');
+  await cerrar(app);
+});
