@@ -75,3 +75,11 @@ test('festivos de otros países', () => {
   assert.deepEqual(Festivos.delAnio(2027, 'XX'), {});
   assert.ok(Festivos.paises().some((p) => p.codigo === 'ES' && p.nombre === 'España'));
 });
+
+test('el icono trae dibujado cada tamaño que pide Windows', () => {
+  const leer = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f));
+  const ico = leer('src/app/icono.ico');
+  const tamanos = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
+  assert.deepEqual(tamanos, [16, 20, 24, 28, 32, 40, 48, 64, 128, 256]);
+  assert.ok(ico.equals(leer('build/icon.ico')), 'la app y el instalador llevan el mismo icono');
+});
