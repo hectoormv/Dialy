@@ -36,10 +36,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win --x64 --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }} -c.publish.provider=github -c.publish.releaseType=release
 
-      - name: TEMPORAL ver el icono
-        shell: pwsh
-        run: ./test/tmp-icono.ps1
-
       - uses: actions/upload-artifact@v7
         with:
           name: Dialy-Setup
