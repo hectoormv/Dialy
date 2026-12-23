@@ -1,29 +1,62 @@
-# Dialy
+<p align="center">
+  <img src="docs/imagenes/portada.png" alt="Dialy: el calendario del mes en tema claro y la vista de un día en tema oscuro">
+</p>
 
-Calendario y agenda para Windows: tareas con emoticonos y colores, las horas de cada día, listas para ir tachando y cómo te ha ido el día. Todo se guarda en tu ordenador.
+<p align="center">
+  <b>Calendario y agenda para Windows.</b><br>
+  Apunta lo que tienes que hacer, ve tachándolo y recuerda cómo te ha ido el día.
+</p>
 
-## Subirla a GitHub
+<p align="center">
+  <a href="https://github.com/hectoormv/Dialy/releases/latest"><img src="https://img.shields.io/badge/Descargar_para_Windows-2447D8?style=for-the-badge" alt="Descargar para Windows"></a>
+</p>
 
-1. Crea un repositorio **vacío** en <https://github.com/new>, por ejemplo `Dialy` (sin README ni licencia).
-2. En la carpeta del proyecto:
+## Qué puedes hacer
 
-   ```
-   git remote add origin https://github.com/TU-USUARIO/Dialy.git
-   git push -u origin main
-   ```
+- **Tareas y eventos con emoticono y color**, para reconocerlos de un vistazo.
+- **Ver el día hora a hora**, también cuando dos cosas coinciden.
+- **Listas y notas** dentro de cada tarea.
+- **Repetir** algo cada día o cada semana.
+- **Apuntar qué tal ha ido el día** y verlo después en el mes.
+- **Festivos de tu país** ya puestos en el calendario.
+- **Avisos de Windows** 10 minutos antes de cada tarea.
+- **Tema claro, oscuro o como Windows.**
+- **Tus datos se quedan en tu ordenador.** No hace falta crear una cuenta.
 
-3. En la pestaña **Actions** se pasan las pruebas y se crea el instalador. Al terminar, se descarga desde ahí (`Dialy-Setup`).
+## El mes, de un vistazo
 
-**¿Público o privado?** Funciona con los dos, pero las actualizaciones automáticas solo llegan si el repositorio es público: con uno privado, Dialy no puede ver las versiones nuevas.
+Todas tus tareas en el calendario, con lo de hoy siempre al lado.
 
-## Publicar una versión
+![Ventana de Dialy con el calendario de diciembre, la lista de hoy y el progreso del día](docs/imagenes/mes.png)
 
-```
-npm version 1.0.1
-git push --follow-tags
-```
+## El día, hora a hora
 
-GitHub crea el `.exe` y lo publica en **Releases**. Las Dialy ya instaladas desde Releases se actualizan solas. La primera vez, como la versión ya es la 1.0.0, basta con `git tag v1.0.0` y `git push origin v1.0.0`.
+Elige una tarea para ver sus notas y su lista. La línea roja marca la hora actual.
+
+![Ventana de Dialy con un día por horas y las notas y la lista de una tarea](docs/imagenes/dia.png)
+
+## Tema oscuro
+
+![Las vistas de mes y de día en tema oscuro](docs/imagenes/oscuro.png)
+
+## Añade y ajusta en segundos
+
+![Ventana para añadir un evento y ventana de ajustes](docs/imagenes/ventanas.png)
+
+## Instalar
+
+1. Abre la [última versión](https://github.com/hectoormv/Dialy/releases/latest) y descarga `Dialy-Setup-….exe`.
+2. Ábrelo y sigue los pasos.
+3. Si aparece «Windows protegió tu PC», pulsa **Más información** y **Ejecutar de todas formas**. Sale porque el instalador no está firmado.
+
+Dialy se actualiza sola cuando hay una versión nueva. Se puede desactivar en **Ajustes**.
+
+## Bueno saberlo
+
+- Los datos están en `%APPDATA%\Dialy\agenda.json`, con una copia al lado. Al desinstalar no se borran.
+- Con los avisos activados, al cerrar la ventana Dialy sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono y **Salir**.
+
+---
 
 ## Trabajar en ella
 
@@ -42,10 +75,15 @@ Hace falta [Node.js](https://nodejs.org) 22.12 o posterior.
 - `src/comun/agenda.js`: tareas, repeticiones y avisos.
 - `build/installer.nsh`: textos y opciones del instalador.
 
-## Bueno saberlo
+## Publicar una versión
 
-- Los datos están en `%APPDATA%\Dialy\agenda.json`, con una copia al lado. Al desinstalar no se borran.
-- Con los avisos activados, al cerrar la ventana Dialy sigue junto al reloj. Para cerrarla del todo: clic derecho en el icono y **Salir**.
-- El instalador no está firmado, así que Windows puede mostrar «Windows protegió tu PC». Se pasa con **Más información** y **Ejecutar de todas formas**.
+```
+npm version 1.1.2
+git push --follow-tags
+```
 
-La letra es [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), con licencia OFL (`src/app/fuentes/LICENSE.txt`).
+GitHub crea el `.exe` y lo publica en **Releases**, y las Dialy instaladas desde ahí se actualizan solas. Para eso el repositorio tiene que ser público.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Héctor Valles
