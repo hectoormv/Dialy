@@ -18,6 +18,7 @@
 - **Listas y notas** dentro de cada tarea.
 - **Repetir** algo cada día o cada semana.
 - **Apuntar qué tal ha ido el día** y verlo después en el mes.
+- **Festivos de tu país** ya puestos en el calendario.
 - **Avisos de Windows** 10 minutos antes de cada tarea.
 - **Tema claro, oscuro o como Windows.**
 - **Tus datos se quedan en tu ordenador.** No hace falta crear una cuenta.
@@ -77,10 +78,12 @@ Hace falta [Node.js](https://nodejs.org) 22.12 o posterior.
 ## Publicar una versión
 
 ```
-npm version 1.0.1
+npm version 1.1.2
 git push --follow-tags
 ```
 
 GitHub crea el `.exe` y lo publica en **Releases**, y las Dialy instaladas desde ahí se actualizan solas. Para eso el repositorio tiene que ser público.
 
-La letra es [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), con licencia OFL (`src/app/fuentes/LICENSE.txt`).
+## Licencia
+
+[MIT](LICENSE) © 2026 Héctor Valles
