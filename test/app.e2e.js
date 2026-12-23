@@ -9,7 +9,7 @@ const { iso, sumaDias } = require('../src/comun/agenda');
 
 const raiz = path.join(__dirname, '..');
 const abrir = async (datos) => {
-  const app = await _electron.launch({ colorScheme: null, executablePath: require('electron'), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), raiz], env: { ...process.env, DIALY_DATOS: datos } });
+  const app = await _electron.launch({ colorScheme: null, executablePath: require('electron'), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), raiz], env: { ...process.env, DIALY_DATOS: datos, DIALY_PAIS: 'ES' } });
   proceso = app.process();
   const p = await app.firstWindow();
   p.on('pageerror', (e) => { throw e; });
@@ -108,4 +108,35 @@ test('usar Dialy de principio a fin', { timeout: 120000 }, async () => {
   await p.getByRole('button', { name: 'Día', exact: true }).click();
   await foto('8-dia-oscuro');
   await cerrar(app);
+});
+
+test('los festivos salen puestos y se pueden quitar', { timeout: 120000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dialy-fest-'));
+  const { app, p, foto } = await abrir(dir);
+  const chip = (n) => p.locator('.celda:not(.fuera) .fiesta', { hasText: n });
+  while (!(await p.locator('h1').textContent()).startsWith('Diciembre')) await p.getByRole('button', { name: 'Siguiente' }).click();
+  for (const n of ['Constitución', 'Inmaculada', 'Nochebuena', 'Navidad', 'Nochevieja']) await chip(n).waitFor();
+  await foto('9-festivos');
+
+  await chip('Nochebuena').click();
+  await foto('10-festivo-dia');
+  await p.getByRole('button', { name: 'Quitar Nochebuena' }).click();
+  await foto('11-quitar');
+  await p.getByRole('button', { name: 'Quitar', exact: true }).click();
+  await p.getByRole('button', { name: 'Mes', exact: true }).click();
+  await chip('Navidad').waitFor();
+  assert.equal(await chip('Nochebuena').count(), 0);
+
+  await p.getByRole('button', { name: 'Ajustes' }).click();
+  await foto('12-ajustes');
+  await p.getByRole('button', { name: /Volver a poner/ }).click();
+  await chip('Nochebuena').waitFor();
+  await p.getByLabel('País de los festivos').selectOption('SA');
+  await chip('Navidad').waitFor({ state: 'detached' });
+  await p.getByLabel('País de los festivos').selectOption('');
+  await chip('Navidad').waitFor();
+  await p.getByRole('switch', { name: 'Festivos en el calendario' }).click();
+  await chip('Navidad').waitFor({ state: 'detached' });
+  await cerrar(app);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'agenda.json'), 'utf8')).ajustes.festivos, false);
 });

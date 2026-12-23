@@ -10,7 +10,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const DIA = 24 * 60;
   const COLORES = ['Azul', 'Verde', 'Amarillo', 'Naranja', 'Rosa', 'Morado'];
-  const AJUSTES = { tema: 'claro', inicio: false, autoUpd: true, avisos: true };
+  const AJUSTES = { tema: 'claro', inicio: false, autoUpd: true, avisos: true, festivos: true, pais: '', festivosQuitados: [] };
   const esObjeto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
   const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -91,7 +91,9 @@
     for (const [k, v] of Object.entries(esObjeto(d.mood) ? d.mood : {})) if (esFecha(k) && [0, 1, 2].includes(v)) mood[k] = v;
     const ajustes = { ...AJUSTES };
     if (['claro', 'oscuro', 'sistema'].includes(aj.tema)) ajustes.tema = aj.tema;
-    for (const k of ['inicio', 'autoUpd', 'avisos']) if (typeof aj[k] === 'boolean') ajustes[k] = aj[k];
+    for (const k of ['inicio', 'autoUpd', 'avisos', 'festivos']) if (typeof aj[k] === 'boolean') ajustes[k] = aj[k];
+    if (/^[A-Z]{2}$/.test(texto(aj.pais))) ajustes.pais = aj.pais; // Vacío: el de Windows.
+    ajustes.festivosQuitados = (Array.isArray(aj.festivosQuitados) ? aj.festivosQuitados : []).filter((x) => texto(x));
     return { version: 1, tareas: (Array.isArray(d.tareas) ? d.tareas : []).map(limpiaTarea).filter(Boolean), mood, ajustes };
   }
 

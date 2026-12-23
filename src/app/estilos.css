@@ -1,8 +1,8 @@
 @font-face{font-family:'Schibsted Grotesk';src:url(fuentes/schibsted-grotesk-latin-wght-normal.woff2) format('woff2');font-weight:400 900}
 @font-face{font-family:'Schibsted Grotesk';src:url(fuentes/schibsted-grotesk-latin-ext-wght-normal.woff2) format('woff2');font-weight:400 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF}
 /* El tema lo decide Electron (claro, oscuro o como Windows) y aquí llega como prefers-color-scheme. */
-:root{color-scheme:light dark;--bg:#EEF1F7;--panel:#FFFFFF;--ink:#141A2E;--mut:#545C74;--line:#D9DEEA;--acc:#2447D8;--on:#FFFFFF;--soft:#E3E8FB;--mal:#B3261E}
-@media (prefers-color-scheme:dark){:root{--bg:#10131C;--panel:#191E2B;--ink:#EEF1FA;--mut:#A7B0C8;--line:#2E3548;--acc:#94A9FF;--on:#10131C;--soft:#262F4D;--mal:#FF9A92}}
+:root{color-scheme:light dark;--bg:#EEF1F7;--panel:#FFFFFF;--ink:#141A2E;--mut:#545C74;--line:#D9DEEA;--acc:#2447D8;--on:#FFFFFF;--soft:#E3E8FB;--mal:#B3261E;--fb:#FBE1DF;--ff:#8C1D18}
+@media (prefers-color-scheme:dark){:root{--bg:#10131C;--panel:#191E2B;--ink:#EEF1FA;--mut:#A7B0C8;--line:#2E3548;--acc:#94A9FF;--on:#10131C;--soft:#262F4D;--mal:#FF9A92;--fb:#47262A;--ff:#FFC9C4}}
 .c-Azul{--cb:#CFE0FF;--cf:#12337A}.c-Verde{--cb:#C9EFD6;--cf:#0F4A2A}.c-Amarillo{--cb:#FFE9A3;--cf:#574200}
 .c-Naranja{--cb:#FFD5B5;--cf:#6B2E00}.c-Rosa{--cb:#FFD0E2;--cf:#7A1244}.c-Morado{--cb:#E2D5FF;--cf:#432082}
 
@@ -54,6 +54,10 @@ textarea{padding:10px 12px;resize:vertical;user-select:text}
 .celda.hoy .num{background:var(--acc);color:var(--on)}
 .celda .cara{font-size:18px;line-height:1}
 .chip{flex:none;padding:2px 6px;border-radius:6px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--cb);color:var(--cf)}
+.celda.festivo:not(.hoy) .num{color:var(--mal)}
+.fiesta{background:var(--fb);color:var(--ff)}
+.fiesta.grande{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:10px;font-size:15px}
+.fiesta .quitar{width:28px;height:36px;margin-right:-8px;font-size:18px}
 .mas{font-size:12px;line-height:14px;color:var(--mut);padding-left:6px}
 .lateral{min-height:0;padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
 .fila{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
