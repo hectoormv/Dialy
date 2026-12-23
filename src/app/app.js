@@ -149,7 +149,7 @@
     const f = s.dia, l = delDia(datos.tareas, f), sel = l.find((t) => t.id === s.sel) || l.find((t) => !hecha(t, f)) || l[0];
     const cols = Agenda.columnas(l);
     const bloque = (t, i) => {
-      const c = cols[t.id], alto = t.dur * PX - 2, ancho = c && 100 / c.cols;
+      const c = cols[t.id], alto = Math.max(14, t.dur * PX - 2), ancho = c && 100 / c.cols;
       return h('div', { class: 'bloque c-' + t.color + (sel === t ? ' sel' : '') + (c && t.dur < 25 ? ' corto mini' : c && t.dur < 60 ? ' corto' : ''),
         css: { '--d': i * 60 + 'ms', ...(c && { top: t.start * PX + 1 + 'px', height: alto + 'px', left: c.col * ancho + '%', width: 'calc(' + ancho + '% - 4px)' }) } },
       h('button', { type: 'button', class: 'marcar', 'aria-pressed': String(hecha(t, f)), 'aria-label': 'Marcar como hecho: ' + t.title, 'data-k': 'm' + t.id, onclick: () => marcar(t, f) }, caja(hecha(t, f))),
@@ -225,6 +225,57 @@
     return d;
   }
 
+  // Hora y minutos por separado: se escriben o se mueven con las flechas (del teclado o de la pantalla).
+  function campoHora(inicio, alCambiar) {
+    let min = inicio ?? 18 * 60, activa = inicio != null;
+    const dos = (n) => String(n).padStart(2, '0');
+    const parte = (nombre, tope, paso, leer, poner) => {
+      const mas = (n) => { min = (min + n * paso + Agenda.DIA) % Agenda.DIA; muestra(); alCambiar(min); };
+      const e = h('input', { inputmode: 'numeric', maxlength: 2, autocomplete: 'off', role: 'spinbutton', 'aria-label': nombre, 'aria-valuemin': 0, 'aria-valuemax': tope,
+        onfocus: () => e.select(), onblur: () => muestra(),
+        onkeydown: (ev) => {
+          if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); mas(ev.key === 'ArrowUp' ? 1 : -1); e.select(); }
+          else if (ev.key === ':' || ev.key === '.') { ev.preventDefault(); if (e === horas.e) minutos.e.focus(); }
+        },
+        oninput: () => {
+          e.value = e.value.replace(/\D/g, '');
+          if (!e.value) return;
+          const n = Math.min(tope, +e.value);
+          if (n !== +e.value) e.value = n;
+          poner(n); e.setAttribute('aria-valuenow', n); alCambiar(min);
+          // Con la hora ya completa (dos cifras, o una que no admite otra detrás) se pasa a los minutos.
+          if (e === horas.e && (e.value.length === 2 || n > 2)) minutos.e.focus();
+        } });
+      const flecha = (n, texto, d) => {
+        let reloj;
+        const para = () => clearTimeout(reloj);
+        const sigue = (ms) => { reloj = setTimeout(() => { if (b.isConnected && !b.disabled) { mas(n); sigue(70); } }, ms); };
+        const b = h('button', { type: 'button', tabindex: -1, 'aria-label': texto, onpointerdown: (ev) => { if (ev.button) return; ev.preventDefault(); para(); mas(n); sigue(400); },
+          onpointerup: para, onpointerleave: para, onpointercancel: para, onclick: (ev) => { if (!ev.detail) mas(n); } }, trazo(d));
+        return b;
+      };
+      const flechas = [flecha(1, 'Subir ' + nombre.toLowerCase(), 'M6 15l6-6 6 6'), flecha(-1, 'Bajar ' + nombre.toLowerCase(), 'M6 9l6 6 6-6')];
+      return { e, leer, flechas, caja: h('div', { class: 'parte' }, e, h('div', { class: 'flechas' }, flechas)) };
+    };
+    const horas = parte('Hora', 23, 60, () => Math.floor(min / 60), (n) => { min = n * 60 + min % 60; });
+    const minutos = parte('Minutos', 59, 1, () => min % 60, (n) => { min = min - min % 60 + n; });
+    const caja = h('div', { class: 'reloj' }, horas.caja, h('span', { 'aria-hidden': 'true' }, ':'), minutos.caja);
+    const sin = h('button', { type: 'button', class: 'sin', 'aria-pressed': String(!activa), onclick: () => {
+      activa = !activa; sin.setAttribute('aria-pressed', String(!activa)); muestra(); alCambiar(activa ? min : null);
+      if (activa) horas.e.focus();
+    } }, h('span', { class: 'caja', 'aria-hidden': 'true' }, '✓'), 'Sin hora');
+    function muestra() {
+      caja.classList.toggle('apagado', !activa);
+      for (const p of [horas, minutos]) {
+        p.e.value = activa ? dos(p.leer()) : '--';
+        if (activa) p.e.setAttribute('aria-valuenow', p.leer()); else p.e.removeAttribute('aria-valuenow');
+        for (const x of [p.e, ...p.flechas]) x.disabled = !activa;
+      }
+    }
+    muestra();
+    return h('div', { class: 'campo', role: 'group', 'aria-label': 'Empieza' }, h('div', { class: 'fila' }, 'Empieza', sin), caja);
+  }
+
   function abrirTarea(t) {
     const f = t ? { ...t } : { date: s.vista === 'dia' ? s.dia : (s.a === +hoy.slice(0, 4) && s.m === +hoy.slice(5, 7) - 1 ? hoy : iso(new Date(s.a, s.m, 1))), start: 18 * 60, dur: 60, title: '', emoji: '📚', color: 'Azul', kind: 'Tarea', notes: '', repeat: 'no' };
     const grupo = (clase, lista, campo, crea) => {
@@ -238,10 +289,9 @@
     };
     const lista = (ops, valor, onchange) => { const e = h('select', { onchange }, ops.map(([v, x]) => h('option', { value: v }, x))); e.value = String(valor); return e; };
     const conActual = (l, x) => (x == null || l.includes(x) ? l : [...l, x].sort((a, b) => a - b));
-    const horas = conActual(Array.from({ length: 96 }, (_, i) => i * 15), f.start);
     const durs = conActual([15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720], f.dur);
     const sDur = lista(durs.map((m) => [m, duracion(m)]), f.dur, (e) => { f.dur = +e.target.value; });
-    const sIni = lista([['', 'Sin hora'], ...horas.map((m) => [m, hora(m)])], f.start ?? '', (e) => { f.start = e.target.value === '' ? null : +e.target.value; sDur.disabled = f.start == null; });
+    const empieza = campoHora(f.start, (min) => { f.start = min; sDur.disabled = min == null; });
     sDur.disabled = f.start == null;
     const titulo = h('input', { value: f.title, placeholder: 'Por ejemplo, ir al dentista', maxlength: 120, autofocus: true });
     const fecha = h('input', { type: 'date', value: f.date, required: true, min: '1970-01-01', max: '9999-12-31' });
@@ -270,7 +320,7 @@
     h('div', { class: 'dos' },
       h('label', { class: 'campo' }, 'Día', fecha),
       h('label', { class: 'campo' }, 'Se repite', lista(Object.entries(REPITE), f.repeat, (e) => { f.repeat = e.target.value; })),
-      h('label', { class: 'campo' }, 'Empieza', sIni), h('label', { class: 'campo' }, 'Dura', sDur)),
+      empieza, h('label', { class: 'campo' }, 'Dura', sDur)),
     h('label', { class: 'campo' }, 'Notas', notas),
     h('div', { class: 'acciones' }, boton('Cancelar', () => d.close()), h('button', { class: 'btn fuerte' }, 'Guardar'))));
   }

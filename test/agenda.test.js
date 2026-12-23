@@ -45,6 +45,7 @@ test('datos raros no rompen nada', () => {
   assert.deepEqual(A.limpia({ ajustes: { pais: 'x', festivosQuitados: ['Navidad', 3] } }).ajustes.festivosQuitados, ['Navidad']);
   assert.equal(t({ date: '2026-02-31' }), null);
   assert.equal(t({ start: 1380, dur: 600 }).dur, 60);
+  assert.deepEqual([t({ start: 1439 }).start, t({ start: 1439 }).dur, t({ start: 1440 }).start], [1439, 1, 1439]);
   assert.deepEqual(A.limpia({ mood: { '2026-12-21': 2, x: 1, '2026-12-22': 9 } }).mood, { '2026-12-21': 2 });
 });
 

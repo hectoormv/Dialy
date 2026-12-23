@@ -127,6 +127,18 @@ dialog[open]{animation:sube .28s cubic-bezier(.2,.9,.3,1.15)}
 dialog form,dialog .cuerpo{display:flex;flex-direction:column;gap:16px}
 dialog h2{font-size:24px;letter-spacing:-.02em}
 .campo{display:flex;flex-direction:column;gap:6px;font-weight:600;min-width:0}
+.reloj{height:46px;display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.reloj:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.reloj.apagado{opacity:.5}
+.parte{flex:1;min-width:0;height:100%;display:flex;align-items:center}
+.parte input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;text-align:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.flechas{flex:none;width:32px;height:100%;display:flex;flex-direction:column}
+.flechas button{flex:1;display:grid;place-items:center;border-radius:8px;color:var(--mut)}
+.flechas button:hover:enabled{background:var(--soft);color:var(--ink)}
+.flechas svg{width:16px;height:16px}
+.sin{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.sin .caja{width:18px;height:18px;border-radius:5px;font-size:12px;line-height:14px}
+.sin[aria-pressed=false] .caja{color:transparent}
 .emojis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .emojis .op{font-size:22px;padding:0}
 .colores{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
