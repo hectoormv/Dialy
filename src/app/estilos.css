@@ -33,6 +33,8 @@ textarea{padding:10px 12px;resize:vertical;user-select:text}
 .btn.fuerte{border:0;padding:0 22px;background:var(--acc);color:var(--on);font-weight:700}
 .btn.suave{border:0;background:var(--soft)}
 .btn.mal{color:var(--mal)}
+#hay-version:empty{display:none}
+#hay-version .btn{color:var(--acc);animation:aparece .3s ease-out}
 .seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .seg button{height:34px;padding:0 18px;border-radius:8px;font-weight:600}
 .seg [aria-pressed=true]{background:var(--acc);color:var(--on)}

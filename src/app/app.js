@@ -97,6 +97,13 @@
   }
 
   // --- Barra ---
+  // Solo sale cuando la versión nueva ya está descargada; el resto del tiempo no ocupa sitio.
+  const botonVersion = () => (upd.fase === 'lista' ? [boton('Actualizar', instalarVersion, 'suave', { title: 'Dialy se cierra y se vuelve a abrir con la versión ' + upd.version, 'data-k': 'upd' })] : []);
+  async function instalarVersion() {
+    if (espera) await guardar(); // Que no se pierda lo último que se ha escrito.
+    dialy.instalarActualizacion();
+  }
+
   function pintaBarra() {
     const d = parse(s.dia), dia = s.vista === 'dia';
     const vista = (id, texto) => h('button', { type: 'button', 'aria-pressed': String(s.vista === id), 'data-k': 'v' + id, onclick: () => { s.vista = id; pintar(true); } }, texto);
@@ -105,6 +112,7 @@
       boton(trazo('M15 5l-7 7 7 7'), () => mover(-1), 'icono', { 'aria-label': 'Anterior', 'data-k': 'ant' }),
       boton(trazo('M9 5l7 7-7 7'), () => mover(1), 'icono', { 'aria-label': 'Siguiente', 'data-k': 'sig' }),
       h('h1', {}, dia ? cap(DIAS[d.getDay()]) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + (s.dia.slice(0, 4) !== hoy.slice(0, 4) ? ' de ' + d.getFullYear() : '') : cap(MES[s.m]) + ' de ' + s.a),
+      h('div', { id: 'hay-version' }, botonVersion()),
       h('div', { class: 'seg' }, vista('mes', 'Mes'), vista('dia', 'Día')),
       boton('Hoy', irHoy, '', { 'data-k': 'hoy' }),
       boton(trazo(RUEDITA, true), abrirAjustes, 'icono', { 'aria-label': 'Ajustes', 'data-k': 'aj' }),
@@ -353,7 +361,7 @@
     return v + ({ buscando: ' · Buscando versiones nuevas…', 'al-dia': ' · Estás en la última versión', bajando: ' · Descargando la ' + upd.version, lista: ' · La ' + upd.version + ' está lista', error: ' · No se ha podido buscar si hay versión nueva' }[upd.fase] || '');
   }
   function pieAjustes() {
-    return [h('span', { class: 'version' }, textoVersion()), upd.fase === 'lista' && boton('Reiniciar y actualizar', () => dialy.instalarActualizacion(), 'suave')];
+    return [h('span', { class: 'version' }, textoVersion()), upd.fase === 'lista' && boton('Reiniciar y actualizar', instalarVersion, 'suave')];
   }
   function abrirAjustes() {
     const aj = datos.ajustes;
@@ -378,7 +386,7 @@
   }
 
   dialy.alAbrir((f, id) => { document.querySelectorAll('dialog').forEach((d) => d.close()); abrirDia(f, id); });
-  dialy.alActualizar((e) => { upd = e; $('#pie-ajustes')?.replaceChildren(...pieAjustes().filter(Boolean)); });
+  dialy.alActualizar((e) => { upd = e; $('#hay-version').replaceChildren(...botonVersion()); $('#pie-ajustes')?.replaceChildren(...pieAjustes().filter(Boolean)); });
 
   // Cada poco se mueve la línea de la hora, y a medianoche cambia el «hoy».
   setInterval(() => {
