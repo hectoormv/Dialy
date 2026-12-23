@@ -7,6 +7,8 @@ const Festivos = require('./festivos');
 
 const MINUTOS_AVISO = 10;
 const ICONO = path.join(__dirname, 'app', 'icono.png');
+// En Windows, el .ico: trae cada tamaño ya dibujado. Un PNG grande lo encoge Windows y se ve pixelado.
+const ICONO_VENTANA = process.platform === 'win32' ? path.join(__dirname, 'app', 'icono.ico') : ICONO;
 const PAGINA = path.join(__dirname, 'app', 'index.html');
 
 app.commandLine.appendSwitch('lang', 'es'); // Fechas y calendario en español.
@@ -66,7 +68,7 @@ function aplicarAjustes() {
 
 function crearVentana(visible) {
   ventana = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 760, minHeight: 560, show: false, icon: ICONO, title: 'Dialy',
+    width: 1280, height: 860, minWidth: 760, minHeight: 560, show: false, icon: ICONO_VENTANA, title: 'Dialy',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#10131C' : '#EEF1F7',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
@@ -90,7 +92,7 @@ function crearVentana(visible) {
 }
 
 function crearBandeja() {
-  try { bandeja = new Tray(path.join(__dirname, 'app', process.platform === 'win32' ? 'icono.ico' : 'icono.png')); } catch { return; }
+  try { bandeja = new Tray(ICONO_VENTANA); } catch { return; }
   bandeja.setToolTip('Dialy');
   bandeja.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir Dialy', click: () => mostrar() },

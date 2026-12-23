@@ -1,7 +1,7 @@
 {
   "name": "dialy",
   "productName": "Dialy",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Calendario y agenda para Windows",
   "author": "hectoormv",
   "private": true,
@@ -10,6 +10,7 @@
     "start": "electron .",
     "test": "node --test test/agenda.test.js",
     "test:app": "node --test test/app.e2e.js",
+    "iconos": "electron build/iconos.js",
     "build": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {
