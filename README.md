@@ -13,40 +13,34 @@
 
 ## Qué puedes hacer
 
-- 🎨 **Tareas y eventos con emoticono y color**, para reconocerlos de un vistazo.
-- 🕒 **Ver el día hora a hora**, también cuando dos cosas coinciden.
-- ✅ **Listas y notas** dentro de cada tarea.
-- 🔁 **Repetir** algo cada día o cada semana.
-- 😄 **Apuntar qué tal ha ido el día** y verlo después en el mes.
-- 🔔 **Avisos de Windows** 10 minutos antes de cada tarea.
-- 🌙 **Tema claro, oscuro o como Windows.**
-- 🔒 **Tus datos se quedan en tu ordenador.** No hace falta crear una cuenta.
+- **Tareas y eventos con emoticono y color**, para reconocerlos de un vistazo.
+- **Ver el día hora a hora**, también cuando dos cosas coinciden.
+- **Listas y notas** dentro de cada tarea.
+- **Repetir** algo cada día o cada semana.
+- **Apuntar qué tal ha ido el día** y verlo después en el mes.
+- **Avisos de Windows** 10 minutos antes de cada tarea.
+- **Tema claro, oscuro o como Windows.**
+- **Tus datos se quedan en tu ordenador.** No hace falta crear una cuenta.
 
-## Cómo se ve
+## El mes, de un vistazo
 
-### El mes
+Todas tus tareas en el calendario, con lo de hoy siempre al lado.
 
-Todo el mes a la vista, con lo de hoy al lado.
+![Ventana de Dialy con el calendario de diciembre, la lista de hoy y el progreso del día](docs/imagenes/mes.png)
 
-![Calendario de diciembre con tareas de colores, la lista de hoy y el progreso del día](docs/imagenes/mes-claro.png)
+## El día, hora a hora
 
-### El día
+Elige una tarea para ver sus notas y su lista. La línea roja marca la hora actual.
 
-Las horas a la izquierda; a la derecha, las notas y la lista de la tarea elegida. La línea roja marca la hora actual.
+![Ventana de Dialy con un día por horas y las notas y la lista de una tarea](docs/imagenes/dia.png)
 
-![Vista de un día por horas, con las notas y la lista de una tarea](docs/imagenes/dia-claro.png)
+## Tema oscuro
 
-### Tema oscuro
+![Las vistas de mes y de día en tema oscuro](docs/imagenes/oscuro.png)
 
-| Mes | Día |
-| --- | --- |
-| ![Calendario del mes en tema oscuro](docs/imagenes/mes-oscuro.png) | ![Vista de un día en tema oscuro](docs/imagenes/dia-oscuro.png) |
+## Añade y ajusta en segundos
 
-### Añadir y ajustar
-
-| Añadir algo | Ajustes |
-| --- | --- |
-| ![Ventana para añadir un evento con título, emoticono, color, día y hora](docs/imagenes/anadir-claro.png) | ![Ajustes de tema, inicio con Windows, actualizaciones y avisos](docs/imagenes/ajustes-claro.png) |
+![Ventana para añadir un evento y ventana de ajustes](docs/imagenes/ventanas.png)
 
 ## Instalar
 
